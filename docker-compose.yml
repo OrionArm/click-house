@@ -1,0 +1,58 @@
+services:
+  clickhouse:
+    image: yandex/clickhouse-server:latest
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DATABASE:-default}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./backend/scripts/clickhouse_init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend-dev
+    volumes:
+      - ./backend:/app/backend
+      - /app/node_modules
+      - /app/backend/node_modules
+    working_dir: /app/backend
+    env_file: .env
+    ports:
+      - "${PORT}:${PORT}"
+    networks:
+      - app-network
+    depends_on:
+      - clickhouse
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend
+    volumes:
+      - ./frontend:/app/frontend
+      - /app/node_modules
+      - /app/frontend/node_modules
+    working_dir: /app/frontend
+    env_file: .env
+    ports:
+      - "${VITE_PORT}:${VITE_PORT}"
+    networks:
+      - app-network
+    depends_on:
+      - backend
+
+volumes:
+  clickhouse_data:
+
+networks:
+  app-network:
+    driver: bridge

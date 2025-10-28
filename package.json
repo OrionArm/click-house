@@ -1,0 +1,55 @@
+{
+  "name": "click-house-metrics",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "pnpm": "^10.17.0",
+    "node": ">=24.7.0"
+  },
+  "packageManager": "pnpm@10.17.0+sha512.fce8a3dd29a4ed2ec566fb53efbb04d8c44a0f05bc6f24a73046910fb9c3ce7afa35a0980500668fa3573345bd644644fa98338fa168235c80f4aa17aa17fbef",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "analyze": "pnpm build && pnpm dlx vite-bundle-visualizer -t treemap && pnpm dlx vite-bundle-visualizer -t sunburst && pnpm dlx vite-bundle-visualizer -t network",
+    "lint": "eslint \"src/**/*.{ts,tsx}\" --max-warnings=0",
+    "format": "prettier --write .",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "preview": "vite preview",
+    "serve": "pnpm dlx serve dist -p 3000",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down -v",
+    "docker:logs": "docker compose logs -f"
+  },
+  "lint-staged": {
+    "backend/**/*.schema.ts": [
+      "npm run lint"
+    ]
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@eslint/js": "^9.38.0",
+    "@types/node": "^24.5.2",
+    "@types/react": "^19.1.14",
+    "@types/react-dom": "^19.1.9",
+    "@typescript-eslint/eslint-plugin": "^8.46.2",
+    "@typescript-eslint/parser": "^8.46.2",
+    "eslint": "^9.38.0",
+    "eslint-config-airbnb": "19.0.4",
+    "eslint-config-airbnb-typescript": "^18.0.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-prettier": "^5.5.4",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.4.0",
+    "prettier": "^3.6.2",
+    "rollup-plugin-visualizer": "^6.0.5",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.2",
+    "lint-staged": "^16.2.6",
+    "husky": "^9.1.7"
+  }
+}
