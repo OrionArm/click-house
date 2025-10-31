@@ -1,5 +1,5 @@
 # -------------------- Base --------------------
-FROM node:24.7.0 AS base
+FROM node:24-alpine AS base
 WORKDIR /app
 
 # Установка pnpm и настройка
