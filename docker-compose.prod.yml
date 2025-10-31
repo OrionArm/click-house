@@ -1,4 +1,161 @@
 services:
+  clickhouse-keeper-01:
+    image: clickhouse/clickhouse-keeper:latest-alpine
+    container_name: clickhouse-keeper-01
+    hostname: clickhouse-keeper-01
+    environment:
+      - CLICKHOUSE_DEFAULT_CONFIG_SCRIPT=/etc/clickhouse-keeper/keeper_config.xml
+    volumes:
+      - ./clickhouse/keeper-01/keeper_config.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - keeper01_data:/var/lib/clickhouse
+    ports:
+      - "9181:9181"
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "clickhouse-keeper-client",
+          "--host",
+          "localhost",
+          "--port",
+          "9181",
+          "ls",
+          "/",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  clickhouse-keeper-02:
+    image: clickhouse/clickhouse-keeper:latest-alpine
+    container_name: clickhouse-keeper-02
+    hostname: clickhouse-keeper-02
+    volumes:
+      - ./clickhouse/keeper-02/keeper_config.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - keeper02_data:/var/lib/clickhouse
+    ports:
+      - "9182:9181"
+      # Raft порт (9234) не пробрасываем в прод
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "clickhouse-keeper-client",
+          "--host",
+          "localhost",
+          "--port",
+          "9181",
+          "ls",
+          "/",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  clickhouse-keeper-03:
+    image: clickhouse/clickhouse-keeper:latest-alpine
+    container_name: clickhouse-keeper-03
+    hostname: clickhouse-keeper-03
+    volumes:
+      - ./clickhouse/keeper-03/keeper_config.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - keeper03_data:/var/lib/clickhouse
+    ports:
+      - "9183:9181"
+      # Raft порт (9234) не пробрасываем в прод
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "clickhouse-keeper-client",
+          "--host",
+          "localhost",
+          "--port",
+          "9181",
+          "ls",
+          "/",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  clickhouse-01:
+    image: clickhouse/clickhouse-server:latest
+    container_name: clickhouse-01
+    hostname: clickhouse-01
+    depends_on:
+      clickhouse-keeper-01:
+        condition: service_healthy
+      clickhouse-keeper-02:
+        condition: service_healthy
+      clickhouse-keeper-03:
+        condition: service_healthy
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - ch01_data:/var/lib/clickhouse
+      - ./clickhouse/server-01/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ./clickhouse/server-01/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
+      - ./clickhouse/server-01/config.d/macros.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./clickhouse/server-01/config.d/quotas.xml:/etc/clickhouse-server/config.d/quotas.xml:ro
+      - ./clickhouse/server-01/users.d/default.xml:/etc/clickhouse-server/users.d/default.xml:ro
+      - ./backend/scripts/clickhouse_init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  clickhouse-02:
+    image: clickhouse/clickhouse-server:latest
+    container_name: clickhouse-02
+    hostname: clickhouse-02
+    depends_on:
+      clickhouse-keeper-01:
+        condition: service_healthy
+      clickhouse-keeper-02:
+        condition: service_healthy
+      clickhouse-keeper-03:
+        condition: service_healthy
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8124:8123"
+      - "9001:9000"
+    volumes:
+      - ch02_data:/var/lib/clickhouse
+      - ./clickhouse/server-02/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ./clickhouse/server-02/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
+      - ./clickhouse/server-02/config.d/macros.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./clickhouse/server-02/config.d/quotas.xml:/etc/clickhouse-server/config.d/quotas.xml:ro
+      - ./clickhouse/server-02/users.d/default.xml:/etc/clickhouse-server/users.d/default.xml:ro
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
   backend:
     build:
       context: .
@@ -6,7 +163,28 @@ services:
       target: backend-prod
     env_file: .env
     ports:
-      - '${PORT}:${PORT}'
+      - "${PORT:-4000}:${PORT:-4000}"
+    networks:
+      - app-network
+    depends_on:
+      clickhouse-01:
+        condition: service_healthy
+      clickhouse-02:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--spider",
+          "-q",
+          "http://localhost:${PORT:-4000}/health",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
   frontend:
     build:
@@ -15,6 +193,25 @@ services:
       target: frontend-prod
     env_file: .env
     ports:
-      - '80:80'
+      - "${FRONTEND_PORT:-80}:80"
+    networks:
+      - app-network
     depends_on:
       - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  keeper01_data:
+  keeper02_data:
+  keeper03_data:
+  ch01_data:
+  ch02_data:
+
+networks:
+  app-network:
+    driver: bridge

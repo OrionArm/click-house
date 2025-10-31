@@ -1,0 +1,7 @@
+<yandex>
+	<macros>
+		<shard>01</shard>
+		<replica>01</replica>
+		<cluster>cluster_2S_1R</cluster>
+	</macros>
+</yandex>

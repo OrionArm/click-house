@@ -1,16 +1,93 @@
 services:
-  clickhouse:
-    image: yandex/clickhouse-server:latest
+  clickhouse-keeper-01:
+    image: clickhouse/clickhouse-keeper:latest-alpine
+    container_name: clickhouse-keeper-01
+    hostname: clickhouse-keeper-01
     environment:
-      CLICKHOUSE_DB: ${CLICKHOUSE_DATABASE:-default}
+      - CLICKHOUSE_DEFAULT_CONFIG_SCRIPT=/etc/clickhouse-keeper/keeper_config.xml
+    volumes:
+      - ./clickhouse/keeper-01/keeper_config.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - keeper01_data:/var/lib/clickhouse
+    ports:
+      - "9181:9181"
+      - "9234:9234"
+    networks:
+      - app-network
+
+  clickhouse-keeper-02:
+    image: clickhouse/clickhouse-keeper:latest-alpine
+    container_name: clickhouse-keeper-02
+    hostname: clickhouse-keeper-02
+    volumes:
+      - ./clickhouse/keeper-02/keeper_config.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - keeper02_data:/var/lib/clickhouse
+    ports:
+      - "9182:9181"
+      - "9235:9234"
+    networks:
+      - app-network
+
+  clickhouse-keeper-03:
+    image: clickhouse/clickhouse-keeper:latest-alpine
+    container_name: clickhouse-keeper-03
+    hostname: clickhouse-keeper-03
+    volumes:
+      - ./clickhouse/keeper-03/keeper_config.xml:/etc/clickhouse-keeper/keeper_config.xml:ro
+      - keeper03_data:/var/lib/clickhouse
+    ports:
+      - "9183:9181"
+      - "9236:9234"
+    networks:
+      - app-network
+
+  clickhouse-01:
+    image: clickhouse/clickhouse-server:latest
+    container_name: clickhouse-01
+    hostname: clickhouse-01
+    depends_on:
+      - clickhouse-keeper-01
+      - clickhouse-keeper-02
+      - clickhouse-keeper-03
+    environment:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
     ports:
       - "8123:8123"
       - "9000:9000"
     volumes:
-      - clickhouse_data:/var/lib/clickhouse
-      - ./backend/scripts/clickhouse_init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ch01_data:/var/lib/clickhouse
+      - ./clickhouse/server-01/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ./clickhouse/server-01/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
+      - ./clickhouse/server-01/config.d/macros.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./clickhouse/server-01/config.d/quotas.xml:/etc/clickhouse-server/config.d/quotas.xml:ro
+      - ./clickhouse/server-01/users.d/default.xml:/etc/clickhouse-server/users.d/default.xml:ro
+      - ./backend/scripts/clickhouse_init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - app-network
+
+  clickhouse-02:
+    image: clickhouse/clickhouse-server:latest
+    container_name: clickhouse-02
+    hostname: clickhouse-02
+    depends_on:
+      - clickhouse-keeper-01
+      - clickhouse-keeper-02
+      - clickhouse-keeper-03
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8124:8123"
+      - "9001:9000"
+    volumes:
+      - ch02_data:/var/lib/clickhouse
+      - ./clickhouse/server-02/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ./clickhouse/server-02/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
+      - ./clickhouse/server-02/config.d/macros.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./clickhouse/server-02/config.d/quotas.xml:/etc/clickhouse-server/config.d/quotas.xml:ro
+      - ./clickhouse/server-02/users.d/default.xml:/etc/clickhouse-server/users.d/default.xml:ro
     networks:
       - app-network
 
@@ -19,6 +96,9 @@ services:
       context: .
       dockerfile: Dockerfile
       target: backend-dev
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     volumes:
       - ./backend:/app/backend
       - /app/node_modules
@@ -30,13 +110,17 @@ services:
     networks:
       - app-network
     depends_on:
-      - clickhouse
+      - clickhouse-01
+      - clickhouse-02
 
   frontend:
     build:
       context: .
       dockerfile: Dockerfile
       target: frontend
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     volumes:
       - ./frontend:/app/frontend
       - /app/node_modules
@@ -51,7 +135,11 @@ services:
       - backend
 
 volumes:
-  clickhouse_data:
+  keeper01_data:
+  keeper02_data:
+  keeper03_data:
+  ch01_data:
+  ch02_data:
 
 networks:
   app-network:

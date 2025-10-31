@@ -13,7 +13,7 @@ COPY backend/package.json ./backend/
 COPY frontend/package.json ./frontend/
 
 # Установка зависимостей
-RUN pnpm install -r --prefer-offline
+RUN pnpm install -r
 
 # -------------------- Dev для backend --------------------
 FROM base AS backend-dev
@@ -34,7 +34,7 @@ CMD ["node", "dist/server.js"]
 FROM base AS frontend
 COPY frontend ./frontend
 WORKDIR /app/frontend
-RUN pnpm install --prefer-offline
+RUN pnpm install --no-frozen-lockfile
 CMD ["pnpm", "run", "dev"]
 
 # -------------------- Prod для frontend (vite build + nginx) --------------------
