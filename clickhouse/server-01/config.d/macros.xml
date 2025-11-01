@@ -2,6 +2,6 @@
 	<macros>
 		<shard>01</shard>
 		<replica>01</replica>
-		<cluster>cluster_2S_1R</cluster>
+		<cluster>cluster_2S_2R</cluster>
 	</macros>
 </yandex>

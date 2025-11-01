@@ -156,6 +156,74 @@ services:
       timeout: 5s
       retries: 3
 
+  clickhouse-03:
+    image: clickhouse/clickhouse-server:latest
+    container_name: clickhouse-03
+    hostname: clickhouse-03
+    depends_on:
+      clickhouse-keeper-01:
+        condition: service_healthy
+      clickhouse-keeper-02:
+        condition: service_healthy
+      clickhouse-keeper-03:
+        condition: service_healthy
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8125:8123"
+      - "9002:9000"
+    volumes:
+      - ch03_data:/var/lib/clickhouse
+      - ./clickhouse/server-03/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ./clickhouse/server-03/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
+      - ./clickhouse/server-03/config.d/macros.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./clickhouse/server-03/config.d/quotas.xml:/etc/clickhouse-server/config.d/quotas.xml:ro
+      - ./clickhouse/server-03/users.d/default.xml:/etc/clickhouse-server/users.d/default.xml:ro
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  clickhouse-04:
+    image: clickhouse/clickhouse-server:latest
+    container_name: clickhouse-04
+    hostname: clickhouse-04
+    depends_on:
+      clickhouse-keeper-01:
+        condition: service_healthy
+      clickhouse-keeper-02:
+        condition: service_healthy
+      clickhouse-keeper-03:
+        condition: service_healthy
+    environment:
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8126:8123"
+      - "9003:9000"
+    volumes:
+      - ch04_data:/var/lib/clickhouse
+      - ./clickhouse/server-04/config.d/keeper.xml:/etc/clickhouse-server/config.d/keeper.xml:ro
+      - ./clickhouse/server-04/config.d/remote_servers.xml:/etc/clickhouse-server/config.d/remote_servers.xml:ro
+      - ./clickhouse/server-04/config.d/macros.xml:/etc/clickhouse-server/config.d/macros.xml:ro
+      - ./clickhouse/server-04/config.d/quotas.xml:/etc/clickhouse-server/config.d/quotas.xml:ro
+      - ./clickhouse/server-04/users.d/default.xml:/etc/clickhouse-server/users.d/default.xml:ro
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
   backend:
     build:
       context: .
@@ -170,6 +238,10 @@ services:
       clickhouse-01:
         condition: service_healthy
       clickhouse-02:
+        condition: service_healthy
+      clickhouse-03:
+        condition: service_healthy
+      clickhouse-04:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
@@ -211,6 +283,8 @@ volumes:
   keeper03_data:
   ch01_data:
   ch02_data:
+  ch03_data:
+  ch04_data:
 
 networks:
   app-network:
