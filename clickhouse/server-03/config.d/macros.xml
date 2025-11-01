@@ -1,5 +1,5 @@
 <yandex>
-	<macros>
+	<macros replace="true">
 		<shard>01</shard>
 		<replica>02</replica>
 		<cluster>cluster_2S_2R</cluster>

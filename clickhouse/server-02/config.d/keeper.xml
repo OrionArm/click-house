@@ -1,5 +1,5 @@
 <yandex>
-	<zookeeper>
+	<zookeeper replace="true">
 		<node index="1">
 			<host>clickhouse-keeper-01</host>
 			<port>9181</port>

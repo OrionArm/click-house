@@ -1,5 +1,5 @@
 <yandex>
-	<quotas>
+	<quotas replace="true">
 		<default>
 			<interval>
 				<duration>3600</duration>

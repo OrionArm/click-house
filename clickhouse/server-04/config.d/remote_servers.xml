@@ -1,5 +1,5 @@
 <yandex>
-	<remote_servers>
+	<remote_servers replace="true">
 		<cluster_2S_2R>
 			<shard>
 				<replica>
