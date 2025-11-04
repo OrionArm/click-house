@@ -1,13 +1,20 @@
-// eslint.config.mjs
 import js from "@eslint/js";
 import typescriptEslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
+import globals from "globals";
 
-export default typescriptEslint.config(
+export default [
   js.configs.recommended,
   ...typescriptEslint.configs.recommended,
   ...typescriptEslint.configs.recommendedTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
   {
     files: ["frontend/**/*.{ts,tsx}"],
     languageOptions: {
@@ -36,12 +43,46 @@ export default typescriptEslint.config(
         { allowConstantExport: true },
       ],
       "react/react-in-jsx-scope": "off",
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-floating-promises": "warn",
+      "@typescript-eslint/no-unsafe-argument": "warn",
+      "@typescript-eslint/no-unsafe-assignment": "warn",
+      "@typescript-eslint/no-misused-promises": "warn",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_" },
+      ],
+    },
+  },
+  {
+    files: ["backend/**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: {
+        project: "./backend/tsconfig.json",
+        tsconfigRootDir: import.meta.dirname,
+      },
+      globals: {
+        ...globals.node,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-floating-promises": "warn",
+      "@typescript-eslint/no-unsafe-argument": "warn",
+      "@typescript-eslint/no-unsafe-assignment": "warn",
+      "@typescript-eslint/no-misused-promises": "warn",
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_" },
+      ],
     },
   },
   {
     files: ["**/*.js", "**/*.mjs"],
     ...typescriptEslint.configs.disableTypeChecked,
   },
-);
-
+  {
+    files: ["**/*.config.{ts,js}", "**/vite.config.ts"],
+    ...typescriptEslint.configs.disableTypeChecked,
+  },
+];

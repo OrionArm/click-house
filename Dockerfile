@@ -48,5 +48,4 @@ RUN pnpm install -r --prefer-offline --no-verify-store-integrity \
 FROM nginx:alpine AS frontend-prod
 COPY --from=frontend-build /app/frontend/dist /usr/share/nginx/html
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
-
 EXPOSE 80
